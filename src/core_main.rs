@@ -22,6 +22,46 @@ macro_rules! my_println{
     };
 }
 
+/// Apply built-in client defaults (fixed server config, preset password, disabled update checks).
+fn apply_custom_client_defaults() {
+    // Preset (fixed) password: 123456
+    {
+        let mut hard_settings = config::HARD_SETTINGS.write().unwrap();
+        hard_settings.insert(
+            "password".to_owned(),
+            "00x8yr8KsJGI24hSsEKzz+JNL4lUNLRr0Fv2Y/4NNEX/4=".to_owned(),
+        );
+        hard_settings.insert(
+            "salt".to_owned(),
+            "b7Qm2LpX9vR4tK8sN3wZ1cF6yH0jD5eA".to_owned(),
+        );
+    }
+    // Disable "Check for software update on startup"
+    {
+        let mut local_settings = config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
+        local_settings.insert(
+            config::keys::OPTION_ENABLE_CHECK_UPDATE.to_owned(),
+            "N".to_owned(),
+        );
+    }
+    // Disable auto update
+    {
+        let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
+        settings.insert(
+            config::keys::OPTION_ALLOW_AUTO_UPDATE.to_owned(),
+            "N".to_owned(),
+        );
+    }
+    // Allow changing ID
+    {
+        let mut builtin_settings = config::BUILTIN_SETTINGS.write().unwrap();
+        builtin_settings.insert(
+            config::keys::OPTION_DISABLE_CHANGE_ID.to_owned(),
+            "N".to_owned(),
+        );
+    }
+}
+
 /// shared by flutter and sciter main function
 ///
 /// [Note]
@@ -33,6 +73,7 @@ pub fn core_main() -> Option<Vec<String>> {
         return None;
     }
     crate::load_custom_client();
+    apply_custom_client_defaults();
     #[cfg(windows)]
     if !crate::platform::windows::bootstrap() {
         // return None to terminate the process
